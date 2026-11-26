@@ -115,10 +115,14 @@ document.getElementById("start").onclick = async () => {
   document.getElementById("start").disabled = true;
 
   try {
-    await ensureSignedIn();
+    const user = await ensureSignedIn();
     tripRef = doc(collection(db, "trips"));
     tripPoints = 0;
     setDoc(tripRef, {
+      // Each phone gets its own anonymous uid, so with several people riding at once
+      // the cloud side can tell whose trip is whose. Replayed trips set simulated: true.
+      uid: user.uid,
+      simulated: false,
       from_station: fromDropdown.value,
       to_station: toDropdown.value,
       interval_s: Number(document.getElementById("interval").value),

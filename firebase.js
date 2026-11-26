@@ -24,4 +24,5 @@ const auth = getAuth(app);
 export async function ensureSignedIn() {
   await auth.authStateReady();          // reuse the previous anonymous user if there is one
   if (!auth.currentUser) await signInAnonymously(auth);
+  return auth.currentUser;              // handed back so trips can be tagged with who recorded them
 }
