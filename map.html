@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trip map</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+  body { font: 16px/1.4 system-ui, sans-serif; max-width: 800px; margin: 0 auto; padding: 16px; }
+  #map { height: 450px; }
+  #result { white-space: pre-line; }
+</style>
+</head>
+<body>
+<h1>Last trip</h1>
+<p>Blue line: my GPS. Orange dots: where the Irish Rail API said the train was, once a minute.</p>
+<div id="map"></div>
+<p id="result">Loading...</p>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="map.js"></script>
+</body>
+</html>
