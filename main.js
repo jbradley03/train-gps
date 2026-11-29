@@ -113,6 +113,7 @@ document.getElementById("start").onclick = async () => {
   if (!navigator.geolocation) { document.getElementById("msg").textContent = "No geolocation in this browser."; return; }
   if (!fromDropdown.value || !toDropdown.value) { document.getElementById("msg").textContent = "Pick both stations first."; return; }
   document.getElementById("start").disabled = true;
+  document.getElementById("viewMap").hidden = true;   // the old trip's link
 
   try {
     const user = await ensureSignedIn();
@@ -145,6 +146,11 @@ document.getElementById("stop").onclick = () => {
   navigator.geolocation.clearWatch(watchId);
   if (tripRef) {
     updateDoc(tripRef, { ended_at: serverTimestamp(), point_count: tripPoints }).catch(showCloudError);
+    // ended_at is what sets off the analysis, so offer a link to this trip's map
+    const mapButton = document.getElementById("viewMap");
+    mapButton.onclick = () => { location.href = "map.html?trip=" + mapButton.dataset.trip; };
+    mapButton.dataset.trip = tripRef.id;
+    mapButton.hidden = false;
     tripRef = null;
   }
 

@@ -1,9 +1,10 @@
 import { db, ensureSignedIn } from "./firebase.js";
 import {
-  collection, query, orderBy, limit, getDocs
+  collection, doc, query, orderBy, limit, getDocs, onSnapshot
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
-// Draws the most recent result written by the analyse_trip Cloud Function.
+// Draws a result written by the analyse_trip Cloud Function: the trip in ?trip=<id>
+// (the logger links here after Stop), or otherwise the most recent one.
 
 const map = L.map("map").setView([53.35, -6.2], 11);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -14,19 +15,13 @@ function show(lines) {
   document.getElementById("result").textContent = lines.join("\n");
 }
 
-await ensureSignedIn();   // the rules only allow signed-in reads
-const snap = await getDocs(query(collection(db, "trip_analysis"), orderBy("analysed_at", "desc"), limit(1)));
-
-if (snap.empty) {
-  show(["No trips analysed yet."]);
-} else {
-  const t = snap.docs[0].data();
-
+function draw(t) {
   const track = (t.track || []).map((p) => [p.lat, p.lon]);
   if (track.length) {
     L.polyline(track, { color: "blue" }).addTo(map);
     map.fitBounds(track);
   }
+
   // One pair per snapshot, already in time order: where I was (green) and where the
   // API said the train was (orange), joined by a grey line and numbered 1, 2, 3...
   (t.comparisons || []).forEach((c, i) => {
@@ -49,4 +44,22 @@ if (snap.empty) {
     lines.push(`Median distance to the API position: ${Math.round(t.match_distance_median_m)} m`);
   }
   show(lines);
+}
+
+await ensureSignedIn();   // the rules only allow signed-in reads
+const tripId = new URLSearchParams(location.search).get("trip");
+
+if (tripId) {
+  // Straight after Stop the Cloud Function is still working, so listen for the
+  // analysis to appear rather than reading it once.
+  show(["Waiting for the analysis of this trip..."]);
+  const stopListening = onSnapshot(doc(db, "trip_analysis", tripId), (snap) => {
+    if (!snap.exists()) return;
+    stopListening();
+    draw(snap.data());
+  });
+} else {
+  const snap = await getDocs(query(collection(db, "trip_analysis"), orderBy("analysed_at", "desc"), limit(1)));
+  if (snap.empty) show(["No trips analysed yet."]);
+  else draw(snap.docs[0].data());
 }
