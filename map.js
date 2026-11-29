@@ -27,9 +27,21 @@ if (snap.empty) {
     L.polyline(track, { color: "blue" }).addTo(map);
     map.fitBounds(track);
   }
-  for (const c of t.comparisons || []) {
-    L.circleMarker([c.api_lat, c.api_lon], { radius: 6, color: "orangered" }).addTo(map);
-  }
+  // One pair per snapshot, already in time order: where I was (green) and where the
+  // API said the train was (orange), joined by a grey line and numbered 1, 2, 3...
+  (t.comparisons || []).forEach((c, i) => {
+    const when = c.time.toDate().toLocaleTimeString();
+    const popup = `#${i + 1} at ${when}<br>${Math.round(c.distance_m)} m apart`;
+
+    L.polyline([[c.phone_lat, c.phone_lon], [c.api_lat, c.api_lon]], { color: "grey", weight: 1 })
+      .addTo(map);
+    L.circleMarker([c.phone_lat, c.phone_lon], { radius: 5, color: "green" })
+      .bindPopup(popup).addTo(map);
+    L.circleMarker([c.api_lat, c.api_lon], { radius: 6, color: "orangered" })
+      .bindPopup(popup)
+      .bindTooltip(String(i + 1), { permanent: true, direction: "right" })
+      .addTo(map);
+  });
 
   const lines = [`${t.from_station} to ${t.to_station}: ${t.status}`];
   if (t.status === "matched") {
