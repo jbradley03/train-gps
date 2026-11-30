@@ -3,8 +3,7 @@ import {
   collection, doc, query, orderBy, limit, getDocs, onSnapshot
 } from "https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js";
 
-// Draws a result written by the analyse_trip Cloud Function: the trip in ?trip=<id>
-// (the logger links here after Stop), or otherwise the most recent one.
+// Draws the analysis of ?trip=<id>, or the most recent one
 
 const map = L.map("map").setView([53.35, -6.2], 11);
 L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
@@ -22,9 +21,10 @@ function draw(t) {
     map.fitBounds(track);
   }
 
-  // One pair per snapshot, already in time order: where I was (green) and where the
-  // API said the train was (orange), joined by a grey line and numbered 1, 2, 3...
-  (t.comparisons || []).forEach((c, i) => {
+  // one green (phone) / orange (API) pair per snapshot; numbers only shown if not too many
+  const comps = t.comparisons || [];
+  const labelAll = comps.length <= 25;
+  comps.forEach((c, i) => {
     const when = c.time.toDate().toLocaleTimeString();
     const popup = `#${i + 1} at ${when}<br>${Math.round(c.distance_m)} m apart`;
 
@@ -32,16 +32,19 @@ function draw(t) {
       .addTo(map);
     L.circleMarker([c.phone_lat, c.phone_lon], { radius: 5, color: "green" })
       .bindPopup(popup).addTo(map);
-    L.circleMarker([c.api_lat, c.api_lon], { radius: 6, color: "orangered" })
-      .bindPopup(popup)
-      .bindTooltip(String(i + 1), { permanent: true, direction: "right" })
-      .addTo(map);
+    const apiDot = L.circleMarker([c.api_lat, c.api_lon], { radius: 6, color: "orangered" })
+      .bindPopup(popup).addTo(map);
+    if (labelAll) apiDot.bindTooltip(String(i + 1), { permanent: true, direction: "right" });
   });
 
   const lines = [`${t.from_station} to ${t.to_station}: ${t.status}`];
   if (t.status === "matched") {
     lines.push(`Train ${t.train_code}, ${t.delay_last_min} min late`);
     lines.push(`Median distance to the API position: ${Math.round(t.match_distance_median_m)} m`);
+  }
+  if (t.api_lag_mean_s != null) {
+    lines.push(`API reported departures ${t.api_lag_mean_s} s after the train left, on average `
+      + `(${t.departures.length} stations)`);
   }
   show(lines);
 }
@@ -50,8 +53,7 @@ await ensureSignedIn();   // the rules only allow signed-in reads
 const tripId = new URLSearchParams(location.search).get("trip");
 
 if (tripId) {
-  // Straight after Stop the Cloud Function is still working, so listen for the
-  // analysis to appear rather than reading it once.
+  // wait for the Cloud Function to write it
   show(["Waiting for the analysis of this trip..."]);
   const stopListening = onSnapshot(doc(db, "trip_analysis", tripId), (snap) => {
     if (!snap.exists()) return;
