@@ -113,6 +113,7 @@ document.getElementById("start").onclick = async () => {
   if (!navigator.geolocation) { document.getElementById("msg").textContent = "No geolocation in this browser."; return; }
   if (!fromDropdown.value || !toDropdown.value) { document.getElementById("msg").textContent = "Pick both stations first."; return; }
   document.getElementById("start").disabled = true;
+  document.getElementById("lastTrip").disabled = true;   // leaving the page would stop the recording
   document.getElementById("viewMap").hidden = true;   // the old trip's link
 
   try {
@@ -155,9 +156,13 @@ document.getElementById("stop").onclick = () => {
   }
 
   document.getElementById("start").disabled = false;
+  document.getElementById("lastTrip").disabled = false;
   document.getElementById("stop").disabled = true;
   document.getElementById("msg").textContent = "Stopped.";
 };
+
+// map.html with no ?trip= shows the most recent analysed trip
+document.getElementById("lastTrip").onclick = () => { location.href = "map.html"; };
 
 document.getElementById("download").onclick = () => {
   const cols = ["time", "from_station", "to_station", "lat", "lon", "accuracy_m", "speed_mps"];

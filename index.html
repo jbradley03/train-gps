@@ -8,11 +8,13 @@
   body { font: 16px/1.4 system-ui, sans-serif; max-width: 480px; margin: 0 auto; padding: 16px; }
   input, select, button { width: 100%; font-size: 16px; padding: 10px; margin: 4px 0 10px; box-sizing: border-box; }
   #speed { font-size: 40px; font-weight: bold; }
+  #lastTrip { width: auto; font-size: 14px; padding: 6px 10px; }
   #msg { color: #b45309; }
 </style>
 </head>
 <body>
 <h1>Train GPS logger</h1>
+<button id="lastTrip">View last trip</button>
 
 <label for="fromStation">From:</label>
 <select id="fromStation">
